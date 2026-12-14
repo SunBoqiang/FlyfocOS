@@ -881,8 +881,8 @@
       }
     }
 
-    // Airbus-style HI-LO / Single Cabin Chime
-    function playAirbusChime() {
+    // Cabin Chime
+    function playCabinChime() {
     const audio = new Audio('./chime.mp3');
     audio.play().catch(e => console.log('等待用户交互后播放:', e));
   }
