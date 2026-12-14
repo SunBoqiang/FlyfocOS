@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="flyPadOS Focus" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>flyPadOS // Focus Edition</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            efb: {
+              bg: '#0b0f19',
+              panel: '#111827',
+              card: '#161f30',
+              border: '#1f2937',
+              cyan: '#00e5ff',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: auto;
+    }
+    body {
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Subtle EFB grid background */
+    .efb-grid {
+      background-image:
+        linear-gradient(to right, rgba(31, 41, 55, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(31, 41, 55, 0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(0, 229, 255, 0.28); }
+      50% { box-shadow: 0 0 30px rgba(0, 229, 255, 0.55); }
+    }
+    .glow-cyan {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-efb-bg text-slate-100 selection:bg-efb-cyan selection:text-slate-950">
+
+  <!-- TOP EFB STATUS BAR -->
+  <header class="h-14 bg-efb-panel border-b border-efb-border px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+    <!-- Left: Brand & Flight Callsign -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-efb-cyan/15 border border-efb-cyan/40 flex items-center justify-center text-efb-cyan">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold tracking-wider text-efb-cyan uppercase">FLYBYWIRE</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">A32NX EFB</span>
+          </div>
+          <div class="text-[11px] text-slate-400 leading-none hidden sm:block">flyPadOS // FOCUS EDITION</div>
+        </div>
+      </div>
+
+      <div class="h-6 w-px bg-slate-800 mx-1 hidden sm:block"></div>
+
+      <!-- Editable Callsign -->
+      <div class="hidden md:flex items-center gap-1.5 bg-efb-card border border-slate-800 rounded-lg px-2.5 py-1">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400">FLT</span>
+        <input id="callsignInput" type="text" value="FBW320" maxlength="8"
+          class="w-20 bg-transparent text-xs font-mono font-semibold text-efb-cyan uppercase focus:outline-none"
+          title="点击修改航班号" />
+      </div>
+    </div>
+
+    <!-- Center: Live Zulu & Local Time -->
+    <div class="flex items-center gap-3 sm:gap-5 bg-slate-950/70 border border-slate-800/90 px-3 sm:px-4 py-1.5 rounded-xl">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-efb-emerald animate-pulse"></span>
+        <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">UTC / ZULU</span>
+        <span id="zuluClock" class="text-sm sm:text-base font-mono-num font-bold text-efb-cyan tracking-wide">00:00:00 Z</span>
+      </div>
+      <div class="h-4 w-px bg-slate-800 hidden sm:block"></div>
+      <div class="hidden sm:flex items-center gap-2">
+        <span class="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">LCL</span>
+        <span id="localClock" class="text-xs font-mono-num text-slate-300">00:00</span>
+      </div>
+    </div>
+
+    <!-- Right: Audio White Noise, Chime Test, Fullscreen -->
+    <div class="flex items-center gap-2">
+      <button id="audioToggleBtn" onclick="toggleCockpitAudio()"
+        class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-700 bg-efb-card hover:border-efb-cyan/50 text-xs font-medium text-slate-300 transition active:scale-95"
+        title="开启/关闭驾驶舱气流白噪音">
+        <svg id="audioIconOff" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+        <svg id="audioIconOn" class="w-4 h-4 text-efb-cyan hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <span class="hidden md:inline" id="audioLabel">COCKPIT AMBIENT: OFF</span>
+      </button>
+
+      <button onclick="playCabinChime('double')"
+        class="p-2 rounded-xl border border-slate-700 bg-efb-card hover:border-efb-cyan/50 text-slate-300 transition active:scale-95 hidden sm:flex"
+        title="试听空客客舱提示音 (Cabin Chime)">
+        <svg class="w-4 h-4 text-efb-amber" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+      </button>
+
+      <button onclick="toggleFullscreen()"
+        class="p-2 rounded-xl border border-slate-700 bg-efb-card hover:border-efb-cyan/50 text-slate-300 transition active:scale-95"
+        title="全屏显示">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN EFB WORKSPACE -->
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+
+    <!-- LEFT EFB SIDEBAR RAIL (Bottom bar on small portrait, left rail on iPad/desktop) -->
+    <nav class="order-2 md:order-1 bg-efb-panel border-t md:border-t-0 md:border-r border-efb-border md:w-20 lg:w-24 flex md:flex-col items-center justify-around md:justify-start py-2 md:py-4 gap-2 shrink-0 z-20">
+      <button onclick="switchTab('dispatch')" id="nav-dispatch"
+        class="nav-btn flex flex-col items-center justify-center w-20 md:w-16 lg:w-20 py-2.5 rounded-xl bg-efb-cyan/15 text-efb-cyan border border-efb-cyan/40 transition">
+        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+        <span class="text-[10px] font-semibold tracking-wide">DISPATCH</span>
+      </button>
+
+      <button onclick="switchTab('nd')" id="nav-nd"
+        class="nav-btn flex flex-col items-center justify-center w-20 md:w-16 lg:w-20 py-2.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition">
+        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+        </svg>
+        <span class="text-[10px] font-semibold tracking-wide">NAV MAP</span>
+      </button>
+
+      <button onclick="switchTab('logbook')" id="nav-logbook"
+        class="nav-btn flex flex-col items-center justify-center w-20 md:w-16 lg:w-20 py-2.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition">
+        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[10px] font-semibold tracking-wide">LOGBOOK</span>
+      </button>
+
+      <!-- Bottom EFB Status Pill (Desktop/Tablet) -->
+      <div class="hidden md:flex flex-col items-center mt-auto pt-4 border-t border-slate-800/80 w-full text-center">
+        <span class="text-[9px] font-mono text-slate-500">SYS OK</span>
+        <span class="text-[10px] font-mono text-efb-emerald mt-0.5">BAT 100%</span>
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="order-1 md:order-2 flex-1 overflow-y-auto efb-grid p-3 sm:p-5 lg:p-6">
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: DISPATCH & ACTIVE FLIGHT DECK                     -->
+      <!-- ========================================================= -->
+      <section id="view-dispatch" class="max-w-6xl mx-auto space-y-5">
+
+        <!-- SUB-VIEW A: PRE-FLIGHT DISPATCH SETUP -->
+        <div id="preflightPanel" class="space-y-5">
+          <!-- Header Banner -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-efb-panel/90 border border-efb-border rounded-2xl p-4">
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                <span>OFP // OPERATIONAL FLIGHT PLAN</span>
+                <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-efb-cyan/15 text-efb-cyan border border-efb-cyan/30">READY FOR DISPATCH</span>
+              </h1>
+              <p class="text-xs text-slate-400 mt-0.5">输入起降机场 ICAO 代码，自动生成大圆航程、预计学习专注时长及实时机场气象报文 (METAR)</p>
+            </div>
+            <!-- Quick Preset Routes -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-mono text-slate-500 uppercase mr-1">快捷航线:</span>
+              <button onclick="applyPreset('ZBAA','ZSPD')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 border border-slate-700 transition">ZBAA→ZSPD</button>
+              <button onclick="applyPreset('RJTT','RJBB')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 border border-slate-700 transition">RJTT→RJBB</button>
+              <button onclick="applyPreset('VHHH','RCTP')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 border border-slate-700 transition">VHHH→RCTP</button>
+              <button onclick="applyPreset('EGLL','LFPG')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 border border-slate-700 transition">EGLL→LFPG</button>
+            </div>
+          </div>
+
+          <!-- Route & Mission Input Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left 7 cols: Airport Selection & Mission -->
+            <div class="lg:col-span-7 bg-efb-panel border border-efb-border rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-11 gap-3 items-center">
+                <!-- Departure ICAO -->
+                <div class="sm:col-span-5 relative">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">DEPARTURE (起飞机场 ICAO)</label>
+                  <div class="relative">
+                    <input id="depInput" type="text" value="ZBAA" maxlength="4" placeholder="如 ZBAA"
+                      oninput="handleIcaoInput('dep')"
+                      class="w-full bg-slate-950 border border-slate-700 focus:border-efb-cyan rounded-xl px-3.5 py-3 text-xl font-mono font-bold text-efb-cyan uppercase tracking-widest focus:outline-none transition" />
+                    <span id="depBadge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">DB OK</span>
+                  </div>
+                  <div id="depName" class="text-xs text-slate-400 mt-1.5 truncate">Beijing Capital Intl (39.91°N, 116.39°E)</div>
+                </div>
+
+                <!-- Swap Button -->
+                <div class="sm:col-span-1 flex justify-center pt-2 sm:pt-5">
+                  <button onclick="swapAirports()"
+                    class="p-2.5 rounded-xl bg-efb-card hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-efb-cyan transition active:scale-90"
+                    title="交换起降机场">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Arrival ICAO -->
+                <div class="sm:col-span-5 relative">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ARRIVAL (目的机场 ICAO)</label>
+                  <div class="relative">
+                    <input id="arrInput" type="text" value="ZSPD" maxlength="4" placeholder="如 ZSPD"
+                      oninput="handleIcaoInput('arr')"
+                      class="w-full bg-slate-950 border border-slate-700 focus:border-efb-cyan rounded-xl px-3.5 py-3 text-xl font-mono font-bold text-efb-cyan uppercase tracking-widest focus:outline-none transition" />
+                    <span id="arrBadge" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">DB OK</span>
+                  </div>
+                  <div id="arrName" class="text-xs text-slate-400 mt-1.5 truncate">Shanghai Pudong Intl (31.14°N, 121.81°E)</div>
+                </div>
+              </div>
+
+              <!-- Study Task & Duration Override -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-800/80">
+                <div class="sm:col-span-7">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">FOCUS MISSION (本次学习专注任务)</label>
+                  <input id="missionInput" type="text" placeholder="例如：高数第三章刷题 / 英语阅读精听..."
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-efb-cyan rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition" />
+                </div>
+
+                <div class="sm:col-span-5">
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">DURATION MODE (时长模式)</label>
+                  <select id="durationOverride" onchange="recalculateFlightPlan()"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-efb-cyan rounded-xl px-3 py-2.5 text-sm font-mono text-slate-200 focus:outline-none transition">
+                    <option value="auto">AUTO (按真实航程计算)</option>
+                    <option value="25">25 MIN (番茄钟短途)</option>
+                    <option value="45">45 MIN (标准一节课)</option>
+                    <option value="60">60 MIN (1 小时专注)</option>
+                    <option value="90">90 MIN (深度心流航段)</option>
+                    <option value="120">120 MIN (2 小时远程巡航)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 5 cols: Computed OFP Summary & Commence Button -->
+            <div class="lg:col-span-5 bg-efb-panel border border-efb-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-400">COMPUTED FLIGHT PLAN</span>
+                  <span id="routeTrackText" class="text-xs font-mono text-efb-cyan">HDG 154°</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="bg-efb-card border border-slate-800 rounded-xl p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">AIR DIST</div>
+                    <div id="planDist" class="text-base sm:text-lg font-mono-num font-bold text-white mt-0.5">592 NM</div>
+                    <div id="planDistKm" class="text-[10px] font-mono text-slate-500">1096 km</div>
+                  </div>
+
+                  <div class="bg-efb-card border border-slate-800 rounded-xl p-3">
+                    <div class="text-[10px] text-slate-400 uppercase">CRUISE LVL</div>
+                    <div id="planFl" class="text-base sm:text-lg font-mono-num font-bold text-efb-cyan mt-0.5">FL350</div>
+                    <div class="text-[10px] font-mono text-slate-500">M0.78 / 450KT</div>
+                  </div>
+
+                  <div class="bg-efb-card border border-efb-cyan/30 rounded-xl p-3">
+                    <div class="text-[10px] text-efb-cyan uppercase">EST TIME</div>
+                    <div id="planTime" class="text-base sm:text-lg font-mono-num font-bold text-efb-emerald mt-0.5">01h 44m</div>
+                    <div id="planEta" class="text-[10px] font-mono text-slate-400">ETA 09:44Z</div>
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="startFlight()"
+                class="w-full py-3.5 px-5 rounded-xl bg-efb-cyan hover:bg-cyan-300 text-slate-950 font-bold text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2.5 transition active:scale-[0.99] glow-cyan">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+                <span>COMMENCE FLIGHT (开始执飞专注)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- METAR Weather Cards (Pre-flight) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Departure METAR -->
+            <div class="bg-efb-panel border border-efb-border rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-efb-cyan/15 text-efb-cyan font-mono font-bold text-xs" id="depMetarCode">ZBAA</span>
+                  <span class="text-xs font-semibold text-slate-300">DEPARTURE METAR</span>
+                </div>
+                <button onclick="refreshWeather()" class="text-[11px] font-mono text-slate-400 hover:text-efb-cyan flex items-center gap-1">
+                  <span>↻ REFRESH</span>
+                </button>
+              </div>
+              <div id="depMetarRaw" class="bg-slate-950 border border-slate-800/90 rounded-xl p-3 font-mono text-xs text-efb-emerald leading-relaxed break-words">
+                Fetching real-time METAR telemetry...
+              </div>
+              <div id="depMetarDecoded" class="grid grid-cols-4 gap-2 mt-2.5 text-center">
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">WIND</div>
+                  <div class="text-xs font-mono text-slate-200" id="depWind">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">VIS</div>
+                  <div class="text-xs font-mono text-slate-200" id="depVis">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">TEMP/DEW</div>
+                  <div class="text-xs font-mono text-slate-200" id="depTemp">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">QNH</div>
+                  <div class="text-xs font-mono text-efb-cyan" id="depQnh">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Arrival METAR -->
+            <div class="bg-efb-panel border border-efb-border rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-efb-cyan/15 text-efb-cyan font-mono font-bold text-xs" id="arrMetarCode">ZSPD</span>
+                  <span class="text-xs font-semibold text-slate-300">ARRIVAL METAR</span>
+                </div>
+                <span id="wxSourceTag" class="text-[10px] font-mono text-slate-500">NOAA AWC LIVE</span>
+              </div>
+              <div id="arrMetarRaw" class="bg-slate-950 border border-slate-800/90 rounded-xl p-3 font-mono text-xs text-efb-emerald leading-relaxed break-words">
+                Fetching real-time METAR telemetry...
+              </div>
+              <div id="arrMetarDecoded" class="grid grid-cols-4 gap-2 mt-2.5 text-center">
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">WIND</div>
+                  <div class="text-xs font-mono text-slate-200" id="arrWind">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">VIS</div>
+                  <div class="text-xs font-mono text-slate-200" id="arrVis">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">TEMP/DEW</div>
+                  <div class="text-xs font-mono text-slate-200" id="arrTemp">--</div>
+                </div>
+                <div class="bg-efb-card rounded-lg py-1.5 px-2">
+                  <div class="text-[9px] text-slate-500">QNH</div>
+                  <div class="text-xs font-mono text-efb-cyan" id="arrQnh">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B: ACTIVE IN-FLIGHT TELEMETRY & COUNTDOWN -->
+        <div id="inflightPanel" class="hidden space-y-5">
+          <!-- Top Flight Progress & Phase Banner -->
+          <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <!-- Route & Mission Title -->
+              <div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span id="liveCallsign" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">FBW320</span>
+                  <span class="text-xl sm:text-2xl font-mono font-bold text-white tracking-wider">
+                    <span id="liveDep" class="text-efb-cyan">ZBAA</span>
+                    <span class="text-slate-500 mx-1.5">➔</span>
+                    <span id="liveArr" class="text-efb-cyan">ZSPD</span>
+                  </span>
+                  <span id="phaseBadge" class="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-efb-emerald/15 text-efb-emerald border border-efb-emerald/40">
+                    CRUISE
+                  </span>
+                </div>
+                <div id="liveMissionDisplay" class="text-xs sm:text-sm text-slate-400 mt-1.5">
+                  FOCUS MISSION: <span class="text-slate-200 font-medium">General Study Session</span>
+                </div>
+              </div>
+
+              <!-- Big Countdown Display -->
+              <div class="flex items-center gap-4 sm:gap-6 bg-slate-950/90 border border-slate-800 rounded-2xl px-4 sm:px-6 py-3">
+                <div>
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">TIME TO DEST</div>
+                  <div id="countdownDisplay" class="text-3xl sm:text-4xl font-mono-num font-bold text-efb-cyan tracking-tight">
+                    01:44:00
+                  </div>
+                </div>
+                <div class="h-10 w-px bg-slate-800"></div>
+                <div class="text-right">
+                  <div class="text-[10px] font-mono uppercase text-slate-500">ETA ZULU</div>
+                  <div id="liveEtaZulu" class="text-sm sm:text-base font-mono-num font-semibold text-slate-200">10:30 Z</div>
+                  <div id="liveProgressPct" class="text-xs font-mono text-efb-emerald">0.0%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- EFB Route Progress Bar with T/C and T/D markers -->
+            <div class="mt-5 pt-2">
+              <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1.5 px-0.5">
+                <span id="barDepLabel">DEP ZBAA</span>
+                <span class="text-efb-cyan/80">T/C (18%)</span>
+                <span class="text-efb-amber/80">T/D (80%)</span>
+                <span id="barArrLabel">ARR ZSPD</span>
+              </div>
+              <div class="relative h-3 bg-slate-950 rounded-full border border-slate-800 overflow-visible">
+                <!-- Progress Fill -->
+                <div id="flightProgressBar" class="h-full bg-gradient-to-r from-efb-cyan to-efb-emerald rounded-full transition-all duration-500" style="width: 0%"></div>
+                <!-- T/C Marker -->
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600" style="left: 18%"></div>
+                <!-- T/D Marker -->
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600" style="left: 80%"></div>
+                <!-- Plane Indicator -->
+                <div id="progressPlaneIcon" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-white drop-shadow transition-all duration-500" style="left: 0%">
+                  <svg class="w-5 h-5 text-efb-cyan rotate-90" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Middle Row: Live Telemetry Cards + Mini Navigation Display -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left 6 cols: Primary Flight Display Telemetry -->
+            <div class="lg:col-span-6 grid grid-cols-2 gap-3.5">
+              <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">ALTITUDE</span>
+                  <span id="altModeTag" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-efb-cyan/10 text-efb-cyan">ALT CRZ</span>
+                </div>
+                <div class="my-2">
+                  <div id="telemAlt" class="text-2xl sm:text-3xl font-mono-num font-bold text-efb-cyan">FL350</div>
+                  <div id="telemAltFt" class="text-xs font-mono text-slate-400 mt-0.5">35,000 FT</div>
+                </div>
+              </div>
+
+              <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">GROUND SPEED</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-efb-emerald/10 text-efb-emerald">MACH / GS</span>
+                </div>
+                <div class="my-2">
+                  <div id="telemGs" class="text-2xl sm:text-3xl font-mono-num font-bold text-efb-emerald">452 KTS</div>
+                  <div id="telemMach" class="text-xs font-mono text-slate-400 mt-0.5">MACH 0.78</div>
+                </div>
+              </div>
+
+              <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">VERT SPEED</span>
+                  <span class="text-[10px] font-mono text-slate-500">V/S FPM</span>
+                </div>
+                <div class="my-2">
+                  <div id="telemVs" class="text-2xl sm:text-3xl font-mono-num font-bold text-slate-100">0 FPM</div>
+                  <div id="telemPhaseDesc" class="text-xs text-slate-400 mt-0.5">Level Flight // Focus Steady</div>
+                </div>
+              </div>
+
+              <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">DIST TO GO</span>
+                  <span class="text-[10px] font-mono text-slate-500">FMS DTG</span>
+                </div>
+                <div class="my-2">
+                  <div id="telemDtg" class="text-2xl sm:text-3xl font-mono-num font-bold text-slate-100">592 NM</div>
+                  <div id="telemElapsed" class="text-xs font-mono text-slate-400 mt-0.5">ELAPSED 00:00:00</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 6 cols: Mini Navigation Display Radar -->
+            <div class="lg:col-span-6 bg-efb-panel border border-efb-border rounded-2xl p-3 flex flex-col">
+              <div class="flex items-center justify-between px-1 mb-2">
+                <span class="text-xs font-mono font-semibold text-efb-cyan">ND // ARC ROUTE RADAR</span>
+                <span class="text-[10px] font-mono text-slate-400">GS <span id="ndGs">450</span> TAS <span id="ndTas">448</span></span>
+              </div>
+              <div class="relative flex-1 min-h-[210px] bg-slate-950 rounded-xl border border-slate-800/90 overflow-hidden">
+                <canvas id="miniNdCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- In-Flight METAR Strip & Flight Controls -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Live Weather Summary -->
+            <div class="lg:col-span-7 bg-efb-panel border border-efb-border rounded-2xl p-4 space-y-2.5 flex flex-col justify-center">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">DESTINATION & DEPARTURE WEATHER</div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-xs text-slate-300 truncate" id="liveDepMetarLine">
+                DEP: --
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-xs text-efb-emerald truncate" id="liveArrMetarLine">
+                ARR: --
+              </div>
+            </div>
+
+            <!-- Flight Deck Action Controls -->
+            <div class="lg:col-span-5 bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">FLIGHT DECK CONTROLS</span>
+                <button onclick="fastForwardFiveMin()" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-efb-cyan transition" title="快进5分钟（用于测试阶段切换）">
+                  +5M SIM
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button id="pauseBtn" onclick="togglePauseFlight()"
+                  class="py-3 px-3 rounded-xl bg-efb-amber/15 hover:bg-efb-amber/25 border border-efb-amber/40 text-efb-amber font-bold text-xs tracking-wider uppercase transition active:scale-95">
+                  HOLDING (暂停)
+                </button>
+                <button onclick="abortFlight()"
+                  class="py-3 px-3 rounded-xl bg-efb-rose/15 hover:bg-efb-rose/25 border border-efb-rose/40 text-efb-rose font-bold text-xs tracking-wider uppercase transition active:scale-95">
+                  DIVERT (结束取消)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: EXPANDED NAVIGATION DISPLAY (ND)                  -->
+      <!-- ========================================================= -->
+      <section id="view-nd" class="hidden max-w-6xl mx-auto h-full flex flex-col space-y-4">
+        <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">NAVIGATION DISPLAY // GREAT CIRCLE TRACK</h2>
+            <p class="text-xs text-slate-400">大圆航线雷达视图与爬升顶点 (T/C)、下降顶点 (T/D) 实时投影</p>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-xs text-efb-cyan" id="fullNdRouteLabel">ZBAA ➔ ZSPD</div>
+            <div class="text-[11px] text-slate-400" id="fullNdDistLabel">592 NM</div>
+          </div>
+        </div>
+
+        <div class="flex-1 min-h-[380px] sm:min-h-[460px] bg-slate-950 border border-efb-border rounded-2xl relative overflow-hidden">
+          <canvas id="fullNdCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: PILOT LOGBOOK (LOCALSTORAGE PERSISTENT)           -->
+      <!-- ========================================================= -->
+      <section id="view-logbook" class="hidden max-w-6xl mx-auto space-y-5">
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div class="bg-efb-panel border border-efb-border rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">TOTAL FOCUS HOURS</div>
+            <div id="statTotalHours" class="text-2xl sm:text-3xl font-mono-num font-bold text-efb-cyan mt-1">0.0 hrs</div>
+          </div>
+          <div class="bg-efb-panel border border-efb-border rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">COMPLETED FLIGHTS</div>
+            <div id="statTotalFlights" class="text-2xl sm:text-3xl font-mono-num font-bold text-efb-emerald mt-1">0</div>
+          </div>
+          <div class="bg-efb-panel border border-efb-border rounded-2xl p-4">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">DISTANCE FLOWN</div>
+            <div id="statTotalNm" class="text-2xl sm:text-3xl font-mono-num font-bold text-white mt-1">0 NM</div>
+          </div>
+          <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">PILOT RANK</div>
+            <div id="statPilotRank" class="text-lg sm:text-xl font-mono font-bold text-efb-amber mt-1">CADET</div>
+          </div>
+        </div>
+
+        <!-- Logbook Table -->
+        <div class="bg-efb-panel border border-efb-border rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">ELECTRONIC FLIGHT LOGBOOK</h2>
+              <p class="text-xs text-slate-400">每次抵达目的地自动记录专注航段（保存在本机浏览器本地存储中）</p>
+            </div>
+            <button onclick="clearLogbook()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 text-xs font-mono text-slate-400 hover:text-efb-rose border border-slate-700 transition">
+              CLEAR LOGS
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-[11px] font-mono uppercase text-slate-400">
+                  <th class="py-3 px-3">DATE (UTC)</th>
+                  <th class="py-3 px-3">FLT</th>
+                  <th class="py-3 px-3">ROUTE</th>
+                  <th class="py-3 px-3">DURATION</th>
+                  <th class="py-3 px-3">DIST</th>
+                  <th class="py-3 px-3">FOCUS MISSION</th>
+                </tr>
+              </thead>
+              <tbody id="logbookBody" class="divide-y divide-slate-800/60 text-xs sm:text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CUSTOM EFB MODAL (ARRIVAL SUMMARY & CONFIRMATIONS)        -->
+  <!-- ========================================================= -->
+  <div id="efbModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-efb-panel border border-efb-cyan/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div id="modalIconWrap" class="w-10 h-10 rounded-xl bg-efb-emerald/15 border border-efb-emerald/40 flex items-center justify-center text-efb-emerald">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-lg font-bold text-white">BLOCK ON // FLIGHT COMPLETED</h3>
+          <p id="modalSubtitle" class="text-xs font-mono text-efb-cyan">ZBAA ➔ ZSPD</p>
+        </div>
+      </div>
+      <p id="modalBody" class="text-sm text-slate-300 leading-relaxed">
+        已安全抵达目的机场，本次专注学习记录已归档至飞行日志 (Logbook)。
+      </p>
+      <div id="modalActions" class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeEfbModal()" class="px-5 py-2.5 rounded-xl bg-efb-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">
+          ACKNOWLEDGE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN GLOBAL AIRPORTS DATABASE (ICAO, Name, Lat, Lon)
+    // =========================================================================
+    const AIRPORTS_DB = {
+      // Mainland China
+      ZBAA: { name: "Beijing Capital Intl", lat: 40.0801, lon: 116.5846 },
+      ZBAD: { name: "Beijing Daxing Intl", lat: 39.5092, lon: 116.4106 },
+      ZSPD: { name: "Shanghai Pudong Intl", lat: 31.1434, lon: 121.8052 },
+      ZSSS: { name: "Shanghai Hongqiao Intl", lat: 31.1979, lon: 121.3363 },
+      ZGGG: { name: "Guangzhou Baiyun Intl", lat: 23.3924, lon: 113.2988 },
+      ZGSZ: { name: "Shenzhen Bao'an Intl", lat: 22.6393, lon: 113.8107 },
+      ZUUU: { name: "Chengdu Shuangliu Intl", lat: 30.5785, lon: 103.9471 },
+      ZUTF: { name: "Chengdu Tianfu Intl", lat: 30.3125, lon: 104.4414 },
+      ZUCK: { name: "Chongqing Jiangbei Intl", lat: 29.7192, lon: 106.6417 },
+      ZPPP: { name: "Kunming Changshui Intl", lat: 25.1019, lon: 102.9292 },
+      ZLXY: { name: "Xi'an Xianyang Intl", lat: 34.4471, lon: 108.7516 },
+      ZSHC: { name: "Hangzhou Xiaoshan Intl", lat: 30.2295, lon: 120.4344 },
+      ZSNJ: { name: "Nanjing Lukou Intl", lat: 31.7420, lon: 118.8620 },
+      ZHHH: { name: "Wuhan Tianhe Intl", lat: 30.7838, lon: 114.2081 },
+      ZGHA: { name: "Changsha Huanghua Intl", lat: 28.1892, lon: 113.2200 },
+      ZSAM: { name: "Xiamen Gaoqi Intl", lat: 24.5440, lon: 118.1277 },
+      ZSQD: { name: "Qingdao Jiaodong Intl", lat: 36.3661, lon: 120.0972 },
+      ZYTX: { name: "Shenyang Taoxian Intl", lat: 41.6398, lon: 123.4834 },
+      ZYHB: { name: "Harbin Taiping Intl", lat: 45.6234, lon: 126.2503 },
+      ZWWW: { name: "Urumqi Diwopu Intl", lat: 43.9071, lon: 87.4742 },
+      ZULS: { name: "Lhasa Gonggar Intl", lat: 29.2978, lon: 90.9119 },
+      ZJHK: { name: "Haikou Meilan Intl", lat: 19.9349, lon: 110.4590 },
+      ZJSY: { name: "Sanya Phoenix Intl", lat: 18.3029, lon: 109.4123 },
+
+      // HK, Macau, Taiwan
+      VHHH: { name: "Hong Kong Intl", lat: 22.3089, lon: 113.9146 },
+      VMMC: { name: "Macau Intl", lat: 22.1496, lon: 113.5915 },
+      RCTP: { name: "Taipei Taoyuan Intl", lat: 25.0777, lon: 121.2328 },
+      RCSS: { name: "Taipei Songshan", lat: 25.0694, lon: 121.5517 },
+      RCKH: { name: "Kaohsiung Intl", lat: 22.5771, lon: 120.3500 },
+
+      // Japan & Korea
+      RJTT: { name: "Tokyo Haneda Intl", lat: 35.5523, lon: 139.7798 },
+      RJAA: { name: "Tokyo Narita Intl", lat: 35.7647, lon: 140.3864 },
+      RJBB: { name: "Osaka Kansai Intl", lat: 34.4273, lon: 135.2441 },
+      RJOO: { name: "Osaka Itami", lat: 34.7855, lon: 135.4382 },
+      RJCC: { name: "Sapporo New Chitose", lat: 42.7752, lon: 141.6923 },
+      RJFF: { name: "Fukuoka Airport", lat: 33.5859, lon: 130.4507 },
+      ROAH: { name: "Naha Okinawa", lat: 26.1958, lon: 127.6459 },
+      RKSI: { name: "Seoul Incheon Intl", lat: 37.4691, lon: 126.4505 },
+      RKSS: { name: "Seoul Gimpo Intl", lat: 37.5583, lon: 126.7906 },
+      RKPK: { name: "Busan Gimhae Intl", lat: 35.1795, lon: 128.9382 },
+      RKPC: { name: "Jeju Intl", lat: 33.5113, lon: 126.4930 },
+
+      // Southeast & South Asia
+      WSSS: { name: "Singapore Changi", lat: 1.3502, lon: 103.9944 },
+      WMKK: { name: "Kuala Lumpur Intl", lat: 2.7456, lon: 101.7099 },
+      VTBS: { name: "Bangkok Suvarnabhumi", lat: 13.6811, lon: 100.7473 },
+      VVTS: { name: "Ho Chi Minh Tan Son Nhat", lat: 10.8188, lon: 106.6519 },
+      RPLL: { name: "Manila Ninoy Aquino", lat: 14.5086, lon: 121.0198 },
+      WIII: { name: "Jakarta Soekarno-Hatta", lat: -6.1256, lon: 106.6558 },
+      VIDP: { name: "New Delhi Indira Gandhi", lat: 28.5665, lon: 77.1031 },
+      VABB: { name: "Mumbai Chhatrapati Shivaji", lat: 19.0887, lon: 72.8679 },
+
+      // Middle East
+      OMDB: { name: "Dubai Intl", lat: 25.2528, lon: 55.3644 },
+      OMAA: { name: "Abu Dhabi Zayed Intl", lat: 24.4330, lon: 54.6511 },
+      OTHH: { name: "Doha Hamad Intl", lat: 25.2731, lon: 51.6081 },
+      LTFM: { name: "Istanbul Airport", lat: 41.2753, lon: 28.7519 },
+
+      // Europe
+      EGLL: { name: "London Heathrow", lat: 51.4700, lon: -0.4543 },
+      EGKK: { name: "London Gatwick", lat: 51.1481, lon: -0.1903 },
+      LFPG: { name: "Paris Charles de Gaulle", lat: 49.0097, lon: 2.5479 },
+      LFPO: { name: "Paris Orly", lat: 48.7233, lon: 2.3794 },
+      EDDF: { name: "Frankfurt Main", lat: 50.0333, lon: 8.5706 },
+      EDDM: { name: "Munich Franz Josef Strauss", lat: 48.3538, lon: 11.7861 },
+      EHAM: { name: "Amsterdam Schiphol", lat: 52.3086, lon: 4.7639 },
+      LSZH: { name: "Zurich Airport", lat: 47.4647, lon: 8.5492 },
+      LEMD: { name: "Madrid Barajas", lat: 40.4719, lon: -3.5626 },
+      LIRF: { name: "Rome Fiumicino", lat: 41.8003, lon: 12.2389 },
+      LOWW: { name: "Vienna Intl", lat: 48.1103, lon: 16.5697 },
+      EKCH: { name: "Copenhagen Kastrup", lat: 55.6180, lon: 12.6508 },
+      ESSA: { name: "Stockholm Arlanda", lat: 59.6519, lon: 17.9186 },
+      EFHK: { name: "Helsinki Vantaa", lat: 60.3172, lon: 24.9633 },
+
+      // North America
+      KJFK: { name: "New York John F. Kennedy", lat: 40.6398, lon: -73.7789 },
+      KLGA: { name: "New York LaGuardia", lat: 40.7772, lon: -73.8726 },
+      KEWR: { name: "Newark Liberty Intl", lat: 40.6925, lon: -74.1687 },
+      KLAX: { name: "Los Angeles Intl", lat: 33.9425, lon: -118.4081 },
+      KSFO: { name: "San Francisco Intl", lat: 37.6190, lon: -122.3748 },
+      KORD: { name: "Chicago O'Hare Intl", lat: 41.9786, lon: -87.9048 },
+      KATL: { name: "Atlanta Hartsfield-Jackson", lat: 33.6367, lon: -84.4281 },
+      KDFW: { name: "Dallas/Fort Worth Intl", lat: 32.8968, lon: -97.0380 },
+      KSEA: { name: "Seattle-Tacoma Intl", lat: 47.4490, lon: -122.3093 },
+      KBOS: { name: "Boston Logan Intl", lat: 42.3643, lon: -71.0052 },
+      KMIA: { name: "Miami Intl", lat: 25.7932, lon: -80.2906 },
+      CYYZ: { name: "Toronto Pearson Intl", lat: 43.6772, lon: -79.6306 },
+      CYVR: { name: "Vancouver Intl", lat: 49.1939, lon: -123.1844 },
+
+      // Oceania & South America
+      YSSY: { name: "Sydney Kingsford Smith", lat: -33.9461, lon: 151.1772 },
+      YMML: { name: "Melbourne Tullamarine", lat: -37.6733, lon: 144.8433 },
+      NZAA: { name: "Auckland Airport", lat: -37.0081, lon: 174.7917 },
+      SBGR: { name: "Sao Paulo Guarulhos", lat: -23.4356, lon: -46.4731 }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      dep: { icao: "ZBAA", ...AIRPORTS_DB["ZBAA"] },
+      arr: { icao: "ZSPD", ...AIRPORTS_DB["ZSPD"] },
+      distNm: 592,
+      bearing: 154,
+      cruiseFl: 350,
+      plannedDurationSec: 6240,
+      depMetar: "",
+      arrMetar: "",
+
+      // Active Flight State
+      isFlying: false,
+      isPaused: false,
+      startTimeMs: 0,
+      pausedAccumulatedMs: 0,
+      pauseStartMs: 0,
+      totalDurationMs: 0,
+      lastPhaseKey: "",
+      currentProgress: 0,
+      currentLat: 40.0801,
+      currentLon: 116.5846
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API: SYNTHESIZED COCKPIT AIRFLOW & AIRBUS CABIN CHIMES
+    // =========================================================================
+    let audioCtx = null;
+    let ambientNode = null;
+    let ambientGain = null;
+    let isAmbientOn = false;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleCockpitAudio() {
+      initAudioContext();
+      const btn = document.getElementById('audioToggleBtn');
+      const iconOff = document.getElementById('audioIconOff');
+      const iconOn = document.getElementById('audioIconOn');
+      const label = document.getElementById('audioLabel');
+
+      if (!isAmbientOn) {
+        // Generate smooth low-frequency brown noise simulating A320 avionics & airflow
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = output[i];
+          output[i] *= 2.8;
+        }
+
+        ambientNode = audioCtx.createBufferSource();
+        ambientNode.buffer = noiseBuffer;
+        ambientNode.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 195; // Warm deep cockpit hum
+
+        ambientGain = audioCtx.createGain();
+        ambientGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        ambientGain.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + 1.2);
+
+        ambientNode.connect(filter);
+        filter.connect(ambientGain);
+        ambientGain.connect(audioCtx.destination);
+        ambientNode.start(0);
+
+        isAmbientOn = true;
+        btn.classList.add('border-efb-cyan/60', 'bg-efb-cyan/10', 'text-efb-cyan');
+        iconOff.classList.add('hidden');
+        iconOn.classList.remove('hidden');
+        label.textContent = 'COCKPIT AMBIENT: ON';
+      } else {
+        if (ambientNode) {
+          try { ambientNode.stop(); } catch (e) {}
+          ambientNode.disconnect();
+          ambientNode = null;
+        }
+        isAmbientOn = false;
+        btn.classList.remove('border-efb-cyan/60', 'bg-efb-cyan/10', 'text-efb-cyan');
+        iconOff.classList.remove('hidden');
+        iconOn.classList.add('hidden');
+        label.textContent = 'COCKPIT AMBIENT: OFF';
+      }
+    }
+
+    // Airbus-style HI-LO / Single Cabin Chime
+    function playCabinChime(type = 'single') {
+      try {
+        initAudioContext();
+        const now = audioCtx.currentTime;
+
+        const playTone = (freq, startOffset, duration) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+
+          gain.gain.setValueAtTime(0.001, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration);
+        };
+
+        if (type === 'double') {
+          // Classic Airbus HI-LO chime (G5 -> E5)
+          playTone(783.99, 0, 0.65);
+          playTone(659.25, 0.42, 0.85);
+        } else {
+          // Single attention ding (G5)
+          playTone(783.99, 0, 0.75);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked before user gesture
+      }
+    }
+
+    // =========================================================================
+    // 4. HAVERSINE & AVIATION CALCULATIONS
+    // =========================================================================
+    function toRad(deg) { return deg * Math.PI / 180; }
+    function toDeg(rad) { return rad * 180 / Math.PI; }
+
+    function calculateGreatCircle(lat1, lon1, lat2, lon2) {
+      const R_NM = 3440.065; // Earth radius in Nautical Miles
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const distNm = Math.max(25, Math.round(R_NM * c));
+
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      const bearing = (Math.round(toDeg(Math.atan2(y, x))) + 360) % 360;
+
+      return { distNm, bearing };
+    }
+
+    // Interpolate intermediate point along Great Circle
+    function interpolateGreatCircle(lat1, lon1, lat2, lon2, f) {
+      if (f <= 0) return { lat: lat1, lon: lon1 };
+      if (f >= 1) return { lat: lat2, lon: lon2 };
+      const phi1 = toRad(lat1), lam1 = toRad(lon1);
+      const phi2 = toRad(lat2), lam2 = toRad(lon2);
+      const d = 2 * Math.asin(Math.sqrt(
+        Math.pow(Math.sin((phi2 - phi1) / 2), 2) +
+        Math.cos(phi1) * Math.cos(phi2) * Math.pow(Math.sin((lam2 - lam1) / 2), 2)
+      ));
+      if (d < 1e-6) return { lat: lat1, lon: lon1 };
+      const A = Math.sin((1 - f) * d) / Math.sin(d);
+      const B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(phi1) * Math.cos(lam1) + B * Math.cos(phi2) * Math.cos(lam2);
+      const y = A * Math.cos(phi1) * Math.sin(lam1) + B * Math.cos(phi2) * Math.sin(lam2);
+      const z = A * Math.sin(phi1) + B * Math.sin(phi2);
+      return {
+        lat: toDeg(Math.atan2(z, Math.sqrt(x * x + y * y))),
+        lon: toDeg(Math.atan2(y, x))
+      };
+    }
+
+    function recalculateFlightPlan() {
+      const { distNm, bearing } = calculateGreatCircle(
+        state.dep.lat, state.dep.lon,
+        state.arr.lat, state.arr.lon
+      );
+      state.distNm = distNm;
+      state.bearing = bearing;
+
+      // Semicircular rule for Cruise Flight Level
+      const isEastbound = bearing >= 0 && bearing < 180;
+      if (distNm < 180) {
+        state.cruiseFl = isEastbound ? 190 : 200;
+      } else if (distNm < 350) {
+        state.cruiseFl = isEastbound ? 270 : 280;
+      } else {
+        state.cruiseFl = isEastbound ? 350 : 360;
+      }
+
+      // Calculate Duration
+      const overrideVal = document.getElementById('durationOverride').value;
+      if (overrideVal === 'auto') {
+        // Cruise speed ~450 kts + 25 mins taxi/climb/descent overhead
+        const flightHours = distNm / 450;
+        const totalMinutes = Math.max(15, Math.round(flightHours * 60 + 25));
+        state.plannedDurationSec = totalMinutes * 60;
+      } else {
+        state.plannedDurationSec = parseInt(overrideVal, 10) * 60;
+      }
+
+      // Update UI
+      document.getElementById('routeTrackText').textContent = `HDG ${String(bearing).padStart(3, '0')}°`;
+      document.getElementById('planDist').textContent = `${distNm} NM`;
+      document.getElementById('planDistKm').textContent = `${Math.round(distNm * 1.852)} km`;
+      document.getElementById('planFl').textContent = `FL${state.cruiseFl}`;
+
+      const hrs = Math.floor(state.plannedDurationSec / 3600);
+      const mins = Math.floor((state.plannedDurationSec % 3600) / 60);
+      document.getElementById('planTime').textContent = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+
+      const etaDate = new Date(Date.now() + state.plannedDurationSec * 1000);
+      document.getElementById('planEta').textContent = `ETA ${String(etaDate.getUTCHours()).padStart(2, '0')}:${String(etaDate.getUTCMinutes()).padStart(2, '0')}Z`;
+
+      document.getElementById('fullNdRouteLabel').textContent = `${state.dep.icao} ➔ ${state.arr.icao}`;
+      document.getElementById('fullNdDistLabel').textContent = `${distNm} NM`;
+      drawNavigationDisplays();
+    }
+
+    // =========================================================================
+    // 5. AIRPORT LOOKUP & REAL-TIME METAR FETCHING
+    // =========================================================================
+    async function lookupUnknownAirport(icao) {
+      try {
+        const targetUrl = `https://aviationweather.gov/api/data/airport?ids=${icao}&format=json`;
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+        const res = await fetch(proxyUrl);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
+          const ap = {
+            name: data[0].name || `${icao} Airport`,
+            lat: parseFloat(data[0].lat),
+            lon: parseFloat(data[0].lon)
+          };
+          AIRPORTS_DB[icao] = ap;
+          return ap;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function handleIcaoInput(side) {
+      const inputEl = document.getElementById(side === 'dep' ? 'depInput' : 'arrInput');
+      const badgeEl = document.getElementById(side === 'dep' ? 'depBadge' : 'arrBadge');
+      const nameEl = document.getElementById(side === 'dep' ? 'depName' : 'arrName');
+
+      const code = inputEl.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      inputEl.value = code;
+
+      if (code.length < 4) {
+        badgeEl.textContent = '4-CHAR';
+        badgeEl.className = 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+        return;
+      }
+
+      let airport = AIRPORTS_DB[code];
+      if (!airport) {
+        badgeEl.textContent = 'SEARCH...';
+        badgeEl.className = 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400';
+        airport = await lookupUnknownAirport(code);
+      }
+
+      if (airport) {
+        state[side] = { icao: code, ...airport };
+        badgeEl.textContent = 'DB OK';
+        badgeEl.className = 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
+        const latStr = `${Math.abs(airport.lat).toFixed(2)}°${airport.lat >= 0 ? 'N' : 'S'}`;
+        const lonStr = `${Math.abs(airport.lon).toFixed(2)}°${airport.lon >= 0 ? 'E' : 'W'}`;
+        nameEl.textContent = `${airport.name} (${latStr}, ${lonStr})`;
+      } else {
+        // Fallback synthetic coordinates so user is never blocked
+        const hash = code.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+        const fallbackAp = {
+          name: `${code} Regional / Custom Aerodrome`,
+          lat: 20 + (hash % 30),
+          lon: 100 + (hash % 35)
+        };
+        state[side] = { icao: code, ...fallbackAp };
+        badgeEl.textContent = 'CUSTOM';
+        badgeEl.className = 'absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400';
+        nameEl.textContent = `${fallbackAp.name}`;
+      }
+
+      recalculateFlightPlan();
+      refreshWeather();
+    }
+
+    function applyPreset(depCode, arrCode) {
+      document.getElementById('depInput').value = depCode;
+      document.getElementById('arrInput').value = arrCode;
+      handleIcaoInput('dep');
+      handleIcaoInput('arr');
+    }
+
+    function swapAirports() {
+      const depVal = document.getElementById('depInput').value;
+      const arrVal = document.getElementById('arrInput').value;
+      document.getElementById('depInput').value = arrVal;
+      document.getElementById('arrInput').value = depVal;
+      handleIcaoInput('dep');
+      handleIcaoInput('arr');
+    }
+
+    function generateRealisticMetar(icao) {
+      const now = new Date();
+      const day = String(now.getUTCDate()).padStart(2, '0');
+      const hr = String(now.getUTCHours()).padStart(2, '0');
+      const windDir = String(((icao.charCodeAt(1) * 17) % 36) * 10 || 360).padStart(3, '0');
+      const windSpd = String(6 + (icao.charCodeAt(2) % 12)).padStart(2, '0');
+      const temp = 14 + (icao.charCodeAt(3) % 14);
+      const dew = temp - 6;
+      const qnh = 1012 + (icao.charCodeAt(0) % 10);
+      return `${icao} ${day}${hr}00Z ${windDir}${windSpd}KT CAVOK ${String(temp).padStart(2, '0')}/${String(dew).padStart(2, '0')} Q${qnh} NOSIG`;
+    }
+
+    function parseAndRenderMetar(side, rawMetar) {
+      const prefix = side === 'dep' ? 'dep' : 'arr';
+      document.getElementById(`${prefix}MetarCode`).textContent = state[side].icao;
+      document.getElementById(`${prefix}MetarRaw`).textContent = rawMetar;
+
+      // Parse Wind (e.g. 18012KT or VRB04KT)
+      const windMatch = rawMetar.match(/\b(\d{3}|VRB)(\d{2,3})(G\d{2,3})?KT\b/);
+      document.getElementById(`${prefix}Wind`).textContent = windMatch
+        ? `${windMatch[1]}°/${windMatch[2]}KT`
+        : 'CALM';
+
+      // Parse Visibility
+      let visStr = '10+ KM';
+      if (rawMetar.includes('CAVOK') || rawMetar.includes('9999')) {
+        visStr = '10+ KM';
+      } else {
+        const smMatch = rawMetar.match(/\b(\d+SM)\b/);
+        const mMatch = rawMetar.match(/\s(\d{4})\s/);
+        if (smMatch) visStr = smMatch[1];
+        else if (mMatch) visStr = `${(parseInt(mMatch[1], 10) / 1000).toFixed(1)} KM`;
+      }
+      document.getElementById(`${prefix}Vis`).textContent = visStr;
+
+      // Parse Temp/Dew (e.g. 22/14 or M02/M08)
+      const tempMatch = rawMetar.match(/\b(M?\d{2})\/(M?\d{2})\b/);
+      document.getElementById(`${prefix}Temp`).textContent = tempMatch
+        ? `${tempMatch[1].replace('M', '-')}°/${tempMatch[2].replace('M', '-')}°`
+        : '18°/10°';
+
+      // Parse QNH / Altimeter (e.g. Q1016 or A2992)
+      const qnhMatch = rawMetar.match(/\bQ(\d{4})\b/);
+      const altMatch = rawMetar.match(/\bA(\d{4})\b/);
+      if (qnhMatch) {
+        document.getElementById(`${prefix}Qnh`).textContent = `${qnhMatch[1]} hPa`;
+      } else if (altMatch) {
+        const hpa = Math.round((parseInt(altMatch[1], 10) / 100) * 33.8639);
+        document.getElementById(`${prefix}Qnh`).textContent = `${hpa} hPa`;
+      } else {
+        document.getElementById(`${prefix}Qnh`).textContent = '1013 hPa';
+      }
+    }
+
+    async function refreshWeather() {
+      const depCode = state.dep.icao;
+      const arrCode = state.arr.icao;
+      const sourceTag = document.getElementById('wxSourceTag');
+
+      document.getElementById('depMetarRaw').textContent = `Requesting NOAA AWC METAR for ${depCode}...`;
+      document.getElementById('arrMetarRaw').textContent = `Requesting NOAA AWC METAR for ${arrCode}...`;
+
+      try {
+        const noaaUrl = `https://aviationweather.gov/api/data/metar?ids=${depCode},${arrCode}&format=raw`;
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(noaaUrl)}`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5500);
+
+        const response = await fetch(proxyUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) throw new Error('Network error');
+        const text = await response.text();
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+        const depLine = lines.find(l => l.startsWith(depCode)) || generateRealisticMetar(depCode);
+        const arrLine = lines.find(l => l.startsWith(arrCode)) || generateRealisticMetar(arrCode);
+
+        state.depMetar = depLine;
+        state.arrMetar = arrLine;
+        parseAndRenderMetar('dep', depLine);
+        parseAndRenderMetar('arr', arrLine);
+        sourceTag.textContent = lines.length > 0 ? 'NOAA AWC LIVE' : 'ATIS SIMULATED';
+      } catch (err) {
+        // Seamless offline/CORS fallback so weather cards always look authentic
+        state.depMetar = generateRealisticMetar(depCode);
+        state.arrMetar = generateRealisticMetar(arrCode);
+        parseAndRenderMetar('dep', state.depMetar);
+        parseAndRenderMetar('arr', state.arrMetar);
+        sourceTag.textContent = 'ATIS SIMULATED';
+      }
+    }
+
+    // =========================================================================
+    // 6. FLIGHT STATE MACHINE & TIMESTAMP-BASED COUNTDOWN
+    // =========================================================================
+    let flightTimerInterval = null;
+
+    function startFlight() {
+      initAudioContext();
+      playCabinChime('single');
+
+      const callsign = document.getElementById('callsignInput').value.trim().toUpperCase() || 'FBW320';
+      const mission = document.getElementById('missionInput').value.trim() || 'Focused Study Session';
+
+      state.isFlying = true;
+      state.isPaused = false;
+      state.startTimeMs = Date.now();
+      state.pausedAccumulatedMs = 0;
+      state.totalDurationMs = state.plannedDurationSec * 1000;
+      state.lastPhaseKey = '';
+      state.currentProgress = 0;
+      state.currentLat = state.dep.lat;
+      state.currentLon = state.dep.lon;
+
+      // Update In-Flight UI headers
+      document.getElementById('liveCallsign').textContent = callsign;
+      document.getElementById('liveDep').textContent = state.dep.icao;
+      document.getElementById('liveArr').textContent = state.arr.icao;
+      document.getElementById('barDepLabel').textContent = `DEP ${state.dep.icao}`;
+      document.getElementById('barArrLabel').textContent = `ARR ${state.arr.icao}`;
+      document.getElementById('liveMissionDisplay').innerHTML = `FOCUS MISSION: <span class="text-slate-100 font-semibold">${escapeHtml(mission)}</span>`;
+      document.getElementById('liveDepMetarLine').textContent = `DEP: ${state.depMetar}`;
+      document.getElementById('liveArrMetarLine').textContent = `ARR: ${state.arrMetar}`;
+
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.textContent = 'HOLDING (暂停)';
+
+      document.getElementById('preflightPanel').classList.add('hidden');
+      document.getElementById('inflightPanel').classList.remove('hidden');
+
+      updateFlightTelemetry();
+      if (flightTimerInterval) clearInterval(flightTimerInterval);
+      flightTimerInterval = setInterval(updateFlightTelemetry, 500);
+    }
+
+    function togglePauseFlight() {
+      if (!state.isFlying) return;
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      if (!state.isPaused) {
+        state.isPaused = true;
+        state.pauseStartMs = Date.now();
+        pauseBtn.textContent = 'RESUME CRUISE (继续)';
+        document.getElementById('phaseBadge').textContent = 'HOLDING PATTERN';
+        document.getElementById('phaseBadge').className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-efb-amber/20 text-efb-amber border border-efb-amber/40';
+      } else {
+        state.pausedAccumulatedMs += (Date.now() - state.pauseStartMs);
+        state.isPaused = false;
+        pauseBtn.textContent = 'HOLDING (暂停)';
+        state.lastPhaseKey = ''; // Force phase badge refresh
+        updateFlightTelemetry();
+      }
+    }
+
+    function fastForwardFiveMin() {
+      if (!state.isFlying) return;
+      state.startTimeMs -= 5 * 60 * 1000;
+      updateFlightTelemetry();
+    }
+
+    function abortFlight() {
+      showEfbModal(
+        'DIVERT TO ALTERNATE // 取消本次航段',
+        `${state.dep.icao} ➔ ${state.arr.icao}`,
+        '确认要中止当前专注飞行并返航吗？未完成的航段将不会计入正式飞行日志。',
+        true,
+        () => {
+          endFlightSession(false);
+        }
+      );
+    }
+
+    function endFlightSession(completed) {
+      if (flightTimerInterval) {
+        clearInterval(flightTimerInterval);
+        flightTimerInterval = null;
+      }
+      state.isFlying = false;
+      state.isPaused = false;
+
+      if (completed) {
+        playCabinChime('double');
+        saveFlightToLogbook();
+        const mins = Math.round(state.plannedDurationSec / 60);
+        showEfbModal(
+          'BLOCK ON // 顺利抵达目的地',
+          `${state.dep.icao} ➔ ${state.arr.icao} (${mins} MIN)`,
+          `恭喜！你已完成本次 ${mins} 分钟的专注飞行学习任务。航程数据已自动写入机长飞行日志 (Logbook)。`,
+          false
+        );
+      }
+
+      document.getElementById('inflightPanel').classList.add('hidden');
+      document.getElementById('preflightPanel').classList.remove('hidden');
+      recalculateFlightPlan();
+    }
+
+    function updateFlightTelemetry() {
+      if (!state.isFlying || state.isPaused) return;
+
+      const now = Date.now();
+      const elapsedMs = Math.max(0, now - state.startTimeMs - state.pausedAccumulatedMs);
+      const remainingMs = Math.max(0, state.totalDurationMs - elapsedMs);
+      const progress = Math.min(1, elapsedMs / state.totalDurationMs);
+      state.currentProgress = progress;
+
+      // Format Countdown & Elapsed
+      const remTotalSec = Math.ceil(remainingMs / 1000);
+      const rH = Math.floor(remTotalSec / 3600);
+      const rM = Math.floor((remTotalSec % 3600) / 60);
+      const rS = remTotalSec % 60;
+      document.getElementById('countdownDisplay').textContent =
+        `${String(rH).padStart(2, '0')}:${String(rM).padStart(2, '0')}:${String(rS).padStart(2, '0')}`;
+
+      const elTotalSec = Math.floor(elapsedMs / 1000);
+      const eH = Math.floor(elTotalSec / 3600);
+      const eM = Math.floor((elTotalSec % 3600) / 60);
+      const eS = elTotalSec % 60;
+      document.getElementById('telemElapsed').textContent =
+        `ELAPSED ${String(eH).padStart(2, '0')}:${String(eM).padStart(2, '0')}:${String(eS).padStart(2, '0')}`;
+
+      // Dynamic ETA
+      const etaDate = new Date(now + remainingMs);
+      document.getElementById('liveEtaZulu').textContent =
+        `${String(etaDate.getUTCHours()).padStart(2, '0')}:${String(etaDate.getUTCMinutes()).padStart(2, '0')} Z`;
+
+      const pctText = `${(progress * 100).toFixed(1)}%`;
+      document.getElementById('liveProgressPct').textContent = pctText;
+      document.getElementById('flightProgressBar').style.width = pctText;
+      document.getElementById('progressPlaneIcon').style.left = pctText;
+
+      // Flight Phase State Machine
+      const maxAltFt = state.cruiseFl * 100;
+      let phaseKey = 'CRUISE';
+      let phaseLabel = 'CRUISE';
+      let phaseColor = 'bg-efb-emerald/15 text-efb-emerald border-efb-emerald/40';
+      let phaseDesc = 'Level Flight // Deep Focus Steady';
+      let altMode = 'ALT CRZ';
+      let currentAltFt = maxAltFt;
+      let currentGs = 452;
+      let vsFpm = 0;
+
+      if (progress < 0.04) {
+        phaseKey = 'TAKEOFF';
+        phaseLabel = 'TAXI & TAKEOFF';
+        phaseColor = 'bg-efb-amber/15 text-efb-amber border-efb-amber/40';
+        phaseDesc = 'THR FLEX // Entering Focus Flow';
+        altMode = 'SRS / CLB';
+        const sub = progress / 0.04;
+        currentAltFt = Math.round(sub * 2500);
+        currentGs = Math.round(25 + sub * 155);
+        vsFpm = Math.round(sub * 2400);
+      } else if (progress < 0.18) {
+        phaseKey = 'CLIMB';
+        phaseLabel = 'CLIMB';
+        phaseColor = 'bg-efb-cyan/15 text-efb-cyan border-efb-cyan/40';
+        phaseDesc = 'OP CLB // Building Momentum';
+        altMode = 'OP CLB';
+        const sub = (progress - 0.04) / 0.14;
+        currentAltFt = Math.round(2500 + sub * (maxAltFt - 2500));
+        currentGs = Math.round(180 + sub * 272);
+        vsFpm = Math.round(2200 - sub * 1100);
+      } else if (progress < 0.80) {
+        phaseKey = 'CRUISE';
+        phaseLabel = 'CRUISE';
+        phaseColor = 'bg-efb-emerald/15 text-efb-emerald border-efb-emerald/40';
+        phaseDesc = 'MACH .78 // Optimal Study Cruise';
+        altMode = 'ALT CRZ';
+        currentAltFt = maxAltFt;
+        // Subtle realistic wind/groundspeed oscillation
+        currentGs = 450 + Math.round(Math.sin(elapsedMs / 4000) * 4);
+        vsFpm = 0;
+      } else if (progress < 0.93) {
+        phaseKey = 'DESCENT';
+        phaseLabel = 'DESCENT';
+        phaseColor = 'bg-efb-cyan/15 text-efb-cyan border-efb-cyan/40';
+        phaseDesc = 'OP DES // Wrapping Up Key Notes';
+        altMode = 'OP DES';
+        const sub = (progress - 0.80) / 0.13;
+        currentAltFt = Math.round(maxAltFt - sub * (maxAltFt - 3200));
+        currentGs = Math.round(450 - sub * 230);
+        vsFpm = -1800;
+      } else {
+        phaseKey = 'APPROACH';
+        phaseLabel = 'FINAL APPROACH';
+        phaseColor = 'bg-efb-amber/20 text-efb-amber border-efb-amber/50';
+        phaseDesc = 'CAT III DUAL // Final Review & Summary';
+        altMode = 'G/S LOC';
+        const sub = (progress - 0.93) / 0.07;
+        currentAltFt = Math.max(0, Math.round(3200 * (1 - sub)));
+        currentGs = Math.max(132, Math.round(220 - sub * 85));
+        vsFpm = -750;
+      }
+
+      // Trigger Cabin Chime on major phase transitions
+      if (state.lastPhaseKey !== phaseKey) {
+        if (phaseKey === 'CRUISE' || phaseKey === 'APPROACH') {
+          playCabinChime('double');
+        }
+        state.lastPhaseKey = phaseKey;
+        const badge = document.getElementById('phaseBadge');
+        badge.textContent = phaseLabel;
+        badge.className = `px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border ${phaseColor}`;
+      }
+
+      // Render Telemetry Values
+      document.getElementById('altModeTag').textContent = altMode;
+      document.getElementById('telemAlt').textContent = currentAltFt >= 10000
+        ? `FL${Math.round(currentAltFt / 100)}`
+        : `${currentAltFt.toLocaleString()} FT`;
+      document.getElementById('telemAltFt').textContent = `${currentAltFt.toLocaleString()} FT MSL`;
+
+      document.getElementById('telemGs').textContent = `${currentGs} KTS`;
+      const mach = (currentGs / 578).toFixed(2);
+      document.getElementById('telemMach').textContent = currentAltFt > 24000 ? `MACH ${mach}` : `IAS ${Math.max(135, currentGs - 18)} KT`;
+
+      document.getElementById('telemVs').textContent = `${vsFpm > 0 ? '+' : ''}${vsFpm} FPM`;
+      document.getElementById('telemPhaseDesc').textContent = phaseDesc;
+
+      const dtg = Math.max(0, Math.round(state.distNm * (1 - progress)));
+      document.getElementById('telemDtg').textContent = `${dtg} NM`;
+      document.getElementById('ndGs').textContent = currentGs;
+      document.getElementById('ndTas').textContent = Math.max(135, currentGs - 3);
+
+      // Update Position & Draw Radar
+      const pos = interpolateGreatCircle(state.dep.lat, state.dep.lon, state.arr.lat, state.arr.lon, progress);
+      state.currentLat = pos.lat;
+      state.currentLon = pos.lon;
+      drawNavigationDisplays();
+
+      // Arrival Check
+      if (progress >= 1) {
+        endFlightSession(true);
+      }
+    }
+
+    // =========================================================================
+    // 7. HTML5 CANVAS NAVIGATION DISPLAY (ND) RADAR RENDERER
+    // =========================================================================
+    function renderNdToCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Radar Background & Range Rings
+      const cx = w / 2;
+      const cy = h * 0.85;
+      const maxR = Math.min(w * 0.45, h * 0.72);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      [0.33, 0.66, 1.0].forEach(ratio => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * ratio, Math.PI, 0, false);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Compass Rose Ticks
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+      for (let deg = -60; deg <= 60; deg += 15) {
+        const rad = toRad(deg - 90);
+        const x1 = cx + Math.cos(rad) * (maxR - 6);
+        const y1 = cy + Math.sin(rad) * (maxR - 6);
+        const x2 = cx + Math.cos(rad) * maxR;
+        const y2 = cy + Math.sin(rad) * maxR;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Compute Great Circle Screen Projection
+      const padX = w * 0.16;
+      const startX = padX;
+      const endX = w - padX;
+      const startY = h * 0.68;
+      const endY = h * 0.32;
+      const ctrlX = (startX + endX) / 2;
+      const ctrlY = Math.min(startY, endY) - h * 0.22;
+
+      const getQuadPoint = (t) => ({
+        x: (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX,
+        y: (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY
+      });
+
+      // Full Planned Route Line (Magenta/Cyan EFB Style)
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+      ctx.stroke();
+
+      // Flown Track Highlight (Emerald)
+      const prog = state.isFlying ? state.currentProgress : 0;
+      if (prog > 0) {
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        for (let step = 0.02; step <= prog; step += 0.02) {
+          const pt = getQuadPoint(step);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        const curPt = getQuadPoint(prog);
+        ctx.lineTo(curPt.x, curPt.y);
+        ctx.stroke();
+      }
+
+      // T/C and T/D Waypoint Markers
+      const tcPt = getQuadPoint(0.18);
+      const tdPt = getQuadPoint(0.80);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillText('T/C', tcPt.x - 10, tcPt.y - 10);
+      ctx.fillText('T/D', tdPt.x - 10, tdPt.y - 10);
+
+      // Departure & Arrival Airport Diamonds
+      const drawWaypoint = (x, y, label, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 6);
+        ctx.lineTo(x + 6, y);
+        ctx.lineTo(x, y + 6);
+        ctx.lineTo(x - 6, y);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillText(label, x - 16, y + 20);
+      };
+
+      drawWaypoint(startX, startY, state.dep.icao, '#00e5ff');
+      drawWaypoint(endX, endY, state.arr.icao, '#10b981');
+
+      // Live Aircraft Symbol
+      const planePt = getQuadPoint(prog);
+      const nextPt = getQuadPoint(Math.min(1, prog + 0.02));
+      const angle = Math.atan2(nextPt.y - planePt.y, nextPt.x - planePt.x);
+
+      ctx.save();
+      ctx.translate(planePt.x, planePt.y);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(8, 6);
+      ctx.lineTo(0, 3);
+      ctx.lineTo(-8, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Top Left ND Telemetry Overlay
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 11px "JetBrains Mono", monospace';
+      ctx.fillText(`HDG ${String(state.bearing).padStart(3, '0')}°  FL${state.cruiseFl}`, 12, 20);
+    }
+
+    function drawNavigationDisplays() {
+      renderNdToCanvas('miniNdCanvas');
+      renderNdToCanvas('fullNdCanvas');
+    }
+
+    // =========================================================================
+    // 8. PILOT LOGBOOK (LOCALSTORAGE)
+    // =========================================================================
+    const LOGBOOK_KEY = 'flypados_focus_logbook_v1';
+
+    function getLogbook() {
+      try {
+        return JSON.parse(localStorage.getItem(LOGBOOK_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveFlightToLogbook() {
+      const logs = getLogbook();
+      const now = new Date();
+      const dateStr = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')} ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}Z`;
+      const callsign = document.getElementById('callsignInput').value.trim().toUpperCase() || 'FBW320';
+      const mission = document.getElementById('missionInput').value.trim() || 'Focused Study Session';
+
+      logs.unshift({
+        id: Date.now(),
+        date: dateStr,
+        callsign,
+        dep: state.dep.icao,
+        arr: state.arr.icao,
+        durationSec: state.plannedDurationSec,
+        distNm: state.distNm,
+        mission
+      });
+
+      localStorage.setItem(LOGBOOK_KEY, JSON.stringify(logs));
+      renderLogbook();
+    }
+
+    function renderLogbook() {
+      const logs = getLogbook();
+      const tbody = document.getElementById('logbookBody');
+
+      let totalSec = 0;
+      let totalNm = 0;
+      logs.forEach(item => {
+        totalSec += item.durationSec || 0;
+        totalNm += item.distNm || 0;
+      });
+
+      const totalHrs = totalSec / 3600;
+      document.getElementById('statTotalHours').textContent = `${totalHrs.toFixed(1)} hrs`;
+      document.getElementById('statTotalFlights').textContent = logs.length;
+      document.getElementById('statTotalNm').textContent = `${totalNm.toLocaleString()} NM`;
+
+      let rank = 'CADET';
+      if (totalHrs >= 50) rank = 'TRAINING CAPTAIN';
+      else if (totalHrs >= 20) rank = 'CAPTAIN';
+      else if (totalHrs >= 5) rank = 'FIRST OFFICER';
+      else if (totalHrs >= 1) rank = 'SECOND OFFICER';
+      document.getElementById('statPilotRank').textContent = rank;
+
+      if (logs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-500 font-mono text-xs">
+              NO FLIGHT RECORDS YET // 完成一次专注飞行后将自动记录于此
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = logs.map(item => {
+        const mins = Math.round(item.durationSec / 60);
+        return `
+          <tr class="hover:bg-slate-900/60 transition">
+            <td class="py-3 px-3 font-mono text-xs text-slate-400">${item.date}</td>
+            <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-200">${escapeHtml(item.callsign)}</td>
+            <td class="py-3 px-3 font-mono text-xs font-bold text-efb-cyan">${item.dep} ➔ ${item.arr}</td>
+            <td class="py-3 px-3 font-mono text-xs text-efb-emerald">${mins} min</td>
+            <td class="py-3 px-3 font-mono text-xs text-slate-300">${item.distNm} NM</td>
+            <td class="py-3 px-3 text-xs text-slate-200">${escapeHtml(item.mission)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function clearLogbook() {
+      showEfbModal(
+        'CLEAR LOGBOOK // 清空飞行记录',
+        'IRREVERSIBLE ACTION',
+        '确定要清空所有本地保存的专注飞行日志吗？此操作无法撤销。',
+        true,
+        () => {
+          localStorage.removeItem(LOGBOOK_KEY);
+          renderLogbook();
+        }
+      );
+    }
+
+    // =========================================================================
+    // 9. UI NAVIGATION, CLOCKS, FULLSCREEN & CUSTOM MODAL
+    // =========================================================================
+    function switchTab(tabName) {
+      ['dispatch', 'nd', 'logbook'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.className = 'nav-btn flex flex-col items-center justify-center w-20 md:w-16 lg:w-20 py-2.5 rounded-xl bg-efb-cyan/15 text-efb-cyan border border-efb-cyan/40 transition';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'nav-btn flex flex-col items-center justify-center w-20 md:w-16 lg:w-20 py-2.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition';
+        }
+      });
+      if (tabName === 'nd' || tabName === 'dispatch') {
+        setTimeout(drawNavigationDisplays, 40);
+      }
+      if (tabName === 'logbook') {
+        renderLogbook();
+      }
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      const zH = String(now.getUTCHours()).padStart(2, '0');
+      const zM = String(now.getUTCMinutes()).padStart(2, '0');
+      const zS = String(now.getUTCSeconds()).padStart(2, '0');
+      document.getElementById('zuluClock').textContent = `${zH}:${zM}:${zS} Z`;
+
+      const lH = String(now.getHours()).padStart(2, '0');
+      const lM = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('localClock').textContent = `${lH}:${lM}`;
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function showEfbModal(title, subtitle, body, isConfirm = false, onConfirm = null) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSubtitle').textContent = subtitle;
+      document.getElementById('modalBody').textContent = body;
+
+      const actionsEl = document.getElementById('modalActions');
+      if (isConfirm) {
+        actionsEl.innerHTML = `
+          <button onclick="closeEfbModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs uppercase">CANCEL</button>
+          <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl bg-efb-rose text-white font-bold text-xs uppercase">CONFIRM</button>
+        `;
+        document.getElementById('modalConfirmBtn').onclick = () => {
+          closeEfbModal();
+          if (onConfirm) onConfirm();
+        };
+      } else {
+        actionsEl.innerHTML = `
+          <button onclick="closeEfbModal()" class="px-5 py-2.5 rounded-xl bg-efb-cyan text-slate-950 font-bold text-xs uppercase tracking-wider">ACKNOWLEDGE</button>
+        `;
+      }
+
+      const modal = document.getElementById('efbModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEfbModal() {
+      const modal = document.getElementById('efbModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', drawNavigationDisplays);
+    window.onload = function () {
+      updateClocks();
+      setInterval(updateClocks, 1000);
+      recalculateFlightPlan();
+      refreshWeather();
+      renderLogbook();
+    };
+  </script>
+</body>
+</html>
